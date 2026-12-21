@@ -132,7 +132,7 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
 
-  # 💡 刻意不声明 direct-nameserver：DIRECT 时，出口因此复用本节现有解析链（nameserver-policy / nameserver / fallback）。
+  # 💡 若刻意不声明 direct-nameserver：DIRECT，则出口复用本节现有解析链（nameserver-policy / nameserver / fallback）。
   #    配置 direct-nameserver 后，DIRECT 出口将改用独立的解析器路径；若需保持当前解析策略，需另行同步维护该路径。
   direct-nameserver:
     - 223.5.5.5
@@ -191,7 +191,6 @@ proxy-groups:
     expected-status: 204 # 期望响应码，不符合认为不可用
     # filter: '(?i).+'   # 先全部保留，或留空。在 include-all: true 下可注释掉
     exclude-filter: '(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除流量/套餐信息/订阅状态等非代理节点
-    # filter: '^(?!.*(剩余|到期|官网|套餐|重置|群|客服)).+$' # 排除流量/套餐信息/订阅状态等非代理节点
 
   - name: 🔀 绕港优选 # 🇭🇰 排除香港的优选组 (ChatGPT/Claude/Gemini/TikTok)
     include-all: true # ⚙️ 引入所有出站节点及 Proxy Provider 中的节点（不含策略组、嵌套组）
@@ -202,11 +201,10 @@ proxy-groups:
     url: http://www.gstatic.com/generate_204
     # url: http://cp.cloudflare.com/generate_204 # 备用
     expected-status: 204
-    # filter: '^(?i)(?!.*(香港|HK|Hong\s*Kong|🇭🇰))(?!.*(剩余|到期|官网|套餐|重置|群|客服)).+$' # 排除香港节点及非代理信息
     # hidden: true    # 隐藏策略组
     # proxies:        # 🛡️ 节点紧急降级方案：过滤后无节点时降级到主出口（有穿透含港节点风险）
     #   - 🎛️ 动态选择 # ⚠️ 降级风险：含香港节点，可能导致服务不可用
-    exclude-filter: '(?i)(香港|HK|Hong\s*Kong|🇭🇰)|(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 使用前务必确保订阅中存在非港节点
+    exclude-filter: '(?i)(香港|HK|Hong\s*Kong|🇭🇰)|(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除香港节点及非代理信息。使用前务必确保订阅中存在非港节点。
     empty-fallback: REJECT # 仅纳入非香港节点；过滤后代理组为空时拒绝连接，避免回退到其他节点；需 Mihomo v1.19.27+
 
   - name: 📍 社媒属地 # 🛡️ 手动选择社交平台使用的出口属地
