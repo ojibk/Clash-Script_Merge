@@ -1,5 +1,5 @@
 # ============================================================
-# Clash-Merge 全局扩展覆写配置 v261015
+# Clash-Merge 全局扩展覆写配置 v261221
 # 自适应路由受限的网络服务、重定向社媒 IP 属地归因
 # 规则集驱动；首次运行依赖 rule-providers 下载，已有缓存时可离线继续运行。流程：订阅 → Merge → Script → Clash Verge Rev (CVR) → Mihomo
 # ⚠️ 严禁声明 mode 字段（Clash Verge Rev (CVR) 独占；Merge 中重复声明会导致冲突崩溃）
@@ -42,8 +42,8 @@ dns:
     - "+.time.edu.cn"
     - "+.pool.ntp.org"     # 覆盖 0.pool.ntp.org 至 3.pool.ntp.org 等
     # STUN / WebRTC — 必须补全直接匹配，防止 stun.l.google.com 等被分配 Fake-IP
-    - "stun.*.*"
-    - "stun.*.*.*"
+    - "stun.*.*"           #可以精简为下方的两行 +.stun.，覆盖范围不变
+    - "stun.*.*.*"         #可以精简为下方的两行 +.stun.，覆盖范围不变
     - "+.stun.*.*"
     - "+.stun.*.*.*"
     - "+.l.google.com"     # 覆盖 l.google.com 及其子域，同时补齐 stun1./stun2. 等命名变体（stun.*.* 系列模式仅匹配字面 "stun." 前缀，无法覆盖 "stun1." 这类变体）
@@ -132,8 +132,12 @@ dns:
     - 223.5.5.5
     - 119.29.29.29
 
-  # 💡 刻意未声明 direct-nameserver：DIRECT 出口因此复用本节现有解析链（nameserver-policy / nameserver / fallback）。
+  # 💡 刻意不声明 direct-nameserver：DIRECT 时，出口因此复用本节现有解析链（nameserver-policy / nameserver / fallback）。
   #    配置 direct-nameserver 后，DIRECT 出口将改用独立的解析器路径；若需保持当前解析策略，需另行同步维护该路径。
+  direct-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  direct-nameserver-follow-policy: true # 让直连解析也参考 nameserver-policy
 
 # ============================================================
 # ░░ 全局行为配置
@@ -166,7 +170,7 @@ sniffer:
       ports: [443, 8443, 2053, 2083, 2087, 2096]        # HTTPS + CF 备用端口
     QUIC:
       ports: [443, 8443, 2053, 2083, 2087, 2096]        # QUIC (HTTP/3) 端口
-  # override-destination: 默认不启用，启用可能导致绑定 IP 的服务异常
+  override-destination: false # 暂不启用，意图：不覆盖目标，仅用于规则匹配。启用可能导致绑定 IP 的服务异常
   # skip-domain: 未配置；若 IoT 设备域名被误判为其他流量，可在此列出以排除
 
 # ============================================================
@@ -174,10 +178,6 @@ sniffer:
 # ============================================================
 # Array 类型，声明即全量替换订阅策略组。
 # include-all 引入所有出站节点及 Proxy Provider 中的节点（不含策略组、嵌套组），切换订阅免维护；若过滤条件导致候选节点为空，行为由 empty-fallback 决定。
-
-x-anchors:            # YAML 锚点定义区；非 Mihomo 配置项，仅用于集中声明可复用值，供正式配置字段通过别名引用。
-  basic: &filter_basic '^(?!.*(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)).+$'
-  no-hk: &filter_no_hk '^(?i)(?!.*(香港|HK|Hong\s*Kong|🇭🇰))(?!.*(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)).+$'
 
 proxy-groups:
   - name: 🎛️ 动态选择 # 🛡️ 主出口，硬编码组名。修改组名须同步更新所有 rules 引用
@@ -189,8 +189,9 @@ proxy-groups:
     url: http://www.gstatic.com/generate_204 # HTTP 测试链接，避免 TLS 开销
     # url: http://cp.cloudflare.com/generate_204 # 备用
     expected-status: 204 # 期望响应码，不符合认为不可用
+    # filter: '(?i).+'   # 先全部保留，或留空。在 include-all: true 下可注释掉
+    exclude-filter: '(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除流量/套餐信息/订阅状态等非代理节点
     # filter: '^(?!.*(剩余|到期|官网|套餐|重置|群|客服)).+$' # 排除流量/套餐信息/订阅状态等非代理节点
-    filter: *filter_basic
 
   - name: 🔀 绕港优选 # 🇭🇰 排除香港的优选组 (ChatGPT/Claude/Gemini/TikTok)
     include-all: true # ⚙️ 引入所有出站节点及 Proxy Provider 中的节点（不含策略组、嵌套组）
@@ -205,7 +206,7 @@ proxy-groups:
     # hidden: true    # 隐藏策略组
     # proxies:        # 🛡️ 节点紧急降级方案：过滤后无节点时降级到主出口（有穿透含港节点风险）
     #   - 🎛️ 动态选择 # ⚠️ 降级风险：含香港节点，可能导致服务不可用
-    filter: *filter_no_hk # 使用前务必确保订阅中存在非港节点
+    exclude-filter: '(?i)(香港|HK|Hong\s*Kong|🇭🇰)|(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 使用前务必确保订阅中存在非港节点
     empty-fallback: REJECT # 仅纳入非香港节点；过滤后代理组为空时拒绝连接，避免回退到其他节点；需 Mihomo v1.19.27+
 
   - name: 📍 社媒属地 # 🛡️ 手动选择社交平台使用的出口属地
