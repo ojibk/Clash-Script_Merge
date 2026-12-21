@@ -1,5 +1,5 @@
 # ============================================================
-# Clash-Merge 全局扩展覆写配置 v261221
+# Clash-Merge 全局扩展覆写配置 v261222
 # 自适应路由受限的网络服务、重定向社媒 IP 属地归因
 # 规则集驱动；首次运行依赖 rule-providers 下载，已有缓存时可离线继续运行。流程：订阅 → Merge → Script → Clash Verge Rev (CVR) → Mihomo
 # ⚠️ 严禁声明 mode 字段（Clash Verge Rev (CVR) 独占；Merge 中重复声明会导致冲突崩溃）
@@ -74,7 +74,7 @@ dns:
     - "+.turn.*.*.*"
 
   # ── 引导解析器（Bootstrap DNS，解析加密 DNS 域名） ──
-  default-nameserver:
+  default-nameserver: # 引导解析器（Bootstrap DNS）。专门用于解析其他 DNS 服务器自身的域名（如 doh.pub），通常使用纯 IP 的明文 DNS，确保 DNS 功能可以正常启动。
     - 223.5.5.5
     - 119.29.29.29
 
@@ -82,7 +82,7 @@ dns:
   respect-rules: true  # 当前设计需要开启；DNS 请求遵守路由规则，并配合 proxy-server-nameserver 为代理节点提供独立解析路径，避免代理节点自身解析再次依赖代理出口
 
   # ── 主动精准分流（主路径） ──
-  nameserver-policy:
+  nameserver-policy: # 基于域名的分流策略。根据目标域名（如 geosite:cn）来指定使用哪组 DNS 服务器进行解析，是 DNS 分流的核心。
     # # 强制用于下载规则集的 CDN 域名使用国内安全 DoH 解析，防止冷启动时因规则链尚未就绪导致 CDN 域名错误路由
     # "testingcf.jsdelivr.net":
     #   - https://doh.pub/dns-query
@@ -110,6 +110,7 @@ dns:
   fallback:
     - https://1.1.1.1/dns-query
     - https://8.8.8.8/dns-query
+  fallback-lazy-query: false   # 显式声明：nameserver 与 fallback 并发查询（默认即 false）
 
   # ── 回退过滤器 ──
   fallback-filter:
@@ -128,16 +129,16 @@ dns:
       # - 192.168.0.0/16
 
   # ── 代理节点自身域名解析（规避代理环路） ──
-  proxy-server-nameserver:
+  proxy-server-nameserver: # 专用于解析代理节点的域名。为规避“代理环路”而设计，确保在连接代理节点时使用独立、可靠的 DNS 路径。
     - 223.5.5.5
     - 119.29.29.29
 
-  # 💡 若刻意不声明 direct-nameserver：DIRECT，则出口复用本节现有解析链（nameserver-policy / nameserver / fallback）。
-  #    配置 direct-nameserver 后，DIRECT 出口将改用独立的解析器路径；若需保持当前解析策略，需另行同步维护该路径。
-  direct-nameserver:
+  # 💡 若刻意不声明 direct-nameserver，则 DIRECT 出口复用本节现有解析链（nameserver-policy / nameserver / fallback）。
+  #    配置 direct-nameserver 后，DIRECT 出口将改用独立的解析器路径；并由 direct-nameserver-follow-policy （true 开启时）继续参考 nameserver-policy。
+  direct-nameserver: # 仅用于 DIRECT 出口。当规则匹配到 DIRECT 时，连接目标域名会使用这里指定的 DNS 服务器解析。
     - 223.5.5.5
     - 119.29.29.29
-  direct-nameserver-follow-policy: true # 让直连解析也参考 nameserver-policy
+  direct-nameserver-follow-policy: true # 让直连解析也参考 nameserver-policy。境外域名可能仍走境外 DoH，业务出口仍为 DIRECT
 
 # ============================================================
 # ░░ 全局行为配置
@@ -161,7 +162,7 @@ profile:
 #    ECH 的实际部署范围会随服务端与客户端环境变化。当前 Cloudflare 托管服务已广泛部署 ECH，影响不可忽视。
 sniffer:
   enable: true                  # ⚙️ 启用嗅探，提取域名供规则匹配
-  force-dns-mapping: true       # ⚙️ 使 sniffer 在 DNSMapping 状态下介入，并利用域名信息参与后续连接处理与规则匹配
+  force-dns-mapping: true       # ⚙️ 针对 redir-host DNS 映射流量的嗅探控制，使 sniffer 在 DNSMapping 状态下介入，并利用域名信息参与后续连接处理与规则匹配
   parse-pure-ip: true           # ⚙️ 对未获得域名的纯 IP 流量尝试域名嗅探；是否能处理系统流量取决于相应流量入口是否已接管该流量
   sniff:
     HTTP:
@@ -205,7 +206,7 @@ proxy-groups:
     # proxies:        # 🛡️ 节点紧急降级方案：过滤后无节点时降级到主出口（有穿透含港节点风险）
     #   - 🎛️ 动态选择 # ⚠️ 降级风险：含香港节点，可能导致服务不可用
     exclude-filter: '(?i)(香港|HK|Hong\s*Kong|🇭🇰)|(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除香港节点及非代理信息。使用前务必确保订阅中存在非港节点。
-    empty-fallback: REJECT # 仅纳入非香港节点；过滤后代理组为空时拒绝连接，避免回退到其他节点；需 Mihomo v1.19.27+
+    empty-fallback: REJECT # 当仅纳入非香港节点过滤后代理组为空时拒绝连接，避免回退到其他节点；需 Mihomo v1.19.27+
 
   - name: 📍 社媒属地 # 🛡️ 手动选择社交平台使用的出口属地
     proxies:
