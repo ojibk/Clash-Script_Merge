@@ -1,8 +1,8 @@
 proxy-providers:
   # 来源 1：iKuuu
-  provider_4:
+  provider_1:
     type: http
-    url: "https://cf3kn.no-mad-sub.one/link/=iKuuu_V2"
+    url: "https://cf3kn.no-mad-sub.one/link/?clash=3&name=iKuuu_V2"
     path: ./proxy_providers/provider_4.yaml
     interval: 3600
     health-check:
@@ -11,7 +11,7 @@ proxy-providers:
       interval: 600
 
   # 来源 2：shaoyouvip 免费 Mihomo 节点
-  provider_1:
+  provider_2:
     type: http
     url: "https://raw.githubusercontent.com/shaoyouvip/free/main/mihomo.yaml"
     path: ./proxy_providers/provider_1.yaml
@@ -22,7 +22,7 @@ proxy-providers:
       interval: 600
 
   # 来源 3：小白公益节点 Clash 配置
-  provider_2:
+  provider_3:
     type: http
     url: "https://raw.githubusercontent.com/920210/daily-files/refs/heads/main/%E5%B0%8F%E7%99%BD%E5%85%AC%E7%9B%8A%E8%8A%82%E7%82%B9-clash.yaml"
     path: ./proxy_providers/provider_2.yaml
@@ -33,7 +33,7 @@ proxy-providers:
       interval: 600
 
   # 来源 4：Vless-Reality 全局白名单配置
-  provider_3:
+  provider_4:
     type: http
     url: "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Clash/GLOBAL/Vless-Reality-White-Lists-Rus-Mobile-clash-global.yaml"
     path: ./proxy_providers/provider_3.yaml
