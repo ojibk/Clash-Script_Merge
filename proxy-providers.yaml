@@ -1,0 +1,77 @@
+proxy-providers:
+  # 来源 1：shaoyouvip 免费 Mihomo 节点
+  provider_1:
+    type: http
+    url: "https://raw.githubusercontent.com/shaoyouvip/free/main/mihomo.yaml"
+    path: ./proxy_providers/provider_1.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 600
+
+  # 来源 2：小白公益节点 Clash 配置
+  provider_2:
+    type: http
+    url: "https://raw.githubusercontent.com/920210/daily-files/refs/heads/main/%E5%B0%8F%E7%99%BD%E5%85%AC%E7%9B%8A%E8%8A%82%E7%82%B9-clash.yaml"
+    path: ./proxy_providers/provider_2.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 600
+
+  # 来源 3：Vless-Reality 全局白名单配置
+  provider_3:
+    type: http
+    url: "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/Export/Clash/GLOBAL/Vless-Reality-White-Lists-Rus-Mobile-clash-global.yaml"
+    path: ./proxy_providers/provider_3.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 600
+
+  # 来源 4：iKuuu
+  provider_4:
+    type: http
+    url: "https://cf3kn.no-mad-sub.one/link/iKuuu_V2"
+    path: ./proxy_providers/provider_4.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 600
+
+proxy-groups:
+  # 自动选择延迟最低的可用节点
+  - name: 🚀 聚合节点选择
+    type: url-test
+    use:
+      - provider_1
+      - provider_2
+      - provider_3
+      - provider_4
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  # # 可选：若所有自动测速节点均不可用，回退到直连（按需在规则或上层组中引用）
+  # - name: 🛡️ 兜底策略
+  #   type: fallback
+  #   proxies:
+  #     - 🚀 聚合节点选择
+  #     - DIRECT
+  #   url: https://cp.cloudflare.com/generate_204
+  #   interval: 300
+  #   lazy: true
+
+# 请通过 https://raw.githubusercontent.com进行结构化检索，关键词涵盖：free clash、free proxy subscription、clash subscription、clash free subscription、ssr free subscription、free nodes daily update、clash v2ray daily、x年-x月-x日 v2ray（x需更改成当天日期） 
+# 步骤要求：
+# 1.打开检索结果站点，提取公开信息；
+# 2.使用 GitHub 代码搜索，排查可能泄露的订阅链接；
+# 3.筛除 404、跳转及无效链接，仅保留可正常访问、后缀为 .yaml 的资源；
+# 4.整理 不少于 10 条可用订阅源，确保可导入 Shadowrocket 小火箭等客户端；
+# 5.汇总为文本，完成当日情报收集。
+
