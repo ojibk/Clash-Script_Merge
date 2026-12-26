@@ -84,9 +84,9 @@ dns:
   # ── 主动精准分流（主路径） ──
   nameserver-policy: # 基于域名的分流策略。根据目标域名（如 geosite:cn）来指定使用哪组 DNS 服务器进行解析，是 DNS 分流的核心。
     # # 强制用于下载规则集的 CDN 域名使用国内安全 DoH 解析，防止冷启动时因规则链尚未就绪导致 CDN 域名错误路由
-    # "testingcf.jsdelivr.net":
-    #   - https://doh.pub/dns-query
-    #   - https://dns.alidns.com/dns-query
+    "testingcf.jsdelivr.net":
+      - https://doh.pub/dns-query
+      - https://dns.alidns.com/dns-query
     # 国内域名 → 国内明文 DNS，通常延迟较低，并更有利于获得适合国内网络的 CDN 调度结果
     "geosite:cn":
       - 223.5.5.5
@@ -191,6 +191,7 @@ proxy-groups:
     # url: http://cp.cloudflare.com/generate_204 # 备用
     expected-status: 204 # 期望响应码，不符合认为不可用
     # filter: '(?i).+'   # 先全部保留，或留空。在 include-all: true 下可注释掉
+    exclude-type: direct # 排除 DIRECT 类型节点。
     exclude-filter: '(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除流量/套餐信息/订阅状态等非代理节点
 
   - name: 🔀 绕港优选 # 🇭🇰 排除香港的优选组 (ChatGPT/Claude/Gemini/TikTok)
@@ -205,8 +206,9 @@ proxy-groups:
     # hidden: true    # 隐藏策略组
     # proxies:        # 🛡️ 节点紧急降级方案：过滤后无节点时降级到主出口（有穿透含港节点风险）
     #   - 🎛️ 动态选择 # ⚠️ 降级风险：含香港节点，可能导致服务不可用
+    exclude-type: direct # 排除 DIRECT 类型节点。
     exclude-filter: '(?i)(香港|HK|Hong\s*Kong|🇭🇰)|(剩余|流量|到期|过期|官网|网址|网站|套餐|重置|群|客服)' # 排除香港节点及非代理信息。使用前务必确保订阅中存在非港节点。
-    empty-fallback: REJECT # 当仅纳入非香港节点过滤后代理组为空时拒绝连接，避免回退到其他节点；需 Mihomo v1.19.27+
+    empty-fallback: REJECT # 当仅纳入非香港节点过滤后代理组为空时拒绝连接，避免回退到其他节点
 
   - name: 📍 社媒属地 # 🛡️ 手动选择社交平台使用的出口属地
     proxies:
