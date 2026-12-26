@@ -1,5 +1,5 @@
 proxy-providers:
-    # 来源 1：iKuuu
+  # 来源 1：iKuuu
   provider_4:
     type: http
     url: "https://cf3kn.no-mad-sub.one/link/=iKuuu_V2"
